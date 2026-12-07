@@ -1,7 +1,7 @@
 // PlayGuard as an installed app: starts the hub in the background, shows the
 // console in its own window and keeps the hub running for the team while the
 // window is closed. The hub and the console are the same as with `npm start`.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -29,6 +29,7 @@ const WINDOWS = process.platform === "win32";
 
 /** The app folder: the bundled hub, runner and console, laid out like the repo. */
 const APP_ROOT = app.getAppPath();
+if (SMOKE && process.env.PLAYGUARD_SMOKE_DATA) app.setPath("userData", process.env.PLAYGUARD_SMOKE_DATA);
 const DATA = app.getPath("userData");
 // The window's own caches go to a subfolder, so the data folder holds only PlayGuard's checks.
 app.setPath("sessionData", path.join(DATA, "Session"));
@@ -408,12 +409,37 @@ if (!app.requestSingleInstanceLock()) {
       const up = await bringUp();
       const meta = up ? await json<{ desktop?: boolean }>(`http://127.0.0.1:${PORT}/api/meta`) : null;
       const health = up ? await json<{ browser?: string; webkit?: boolean }>(HEALTH) : null;
-      const ok = Boolean(meta?.desktop) && (!app.isPackaged || (health?.browser === "bundled" && health.webkit === true));
+      const browsersOk = !app.isPackaged || await new Promise<boolean>((resolve) => {
+        const probe = spawn(process.execPath, [path.join(APP_ROOT, "out/browser-smoke.mjs")], {
+          env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: BROWSERS, ELECTRON_RUN_AS_NODE: "1" }, stdio: "pipe",
+        });
+        probe.stdout?.on("data", (data) => console.log(String(data)));
+        probe.stderr?.on("data", (data) => console.error(String(data)));
+        const timeout = setTimeout(() => { probe.kill(); resolve(false); }, 60_000);
+        probe.on("error", () => { clearTimeout(timeout); resolve(false); });
+        probe.on("exit", (code) => { clearTimeout(timeout); resolve(code === 0); });
+      });
+      const ok = Boolean(meta?.desktop) && browsersOk && (!app.isPackaged || (health?.browser === "bundled" && health.webkit === true));
       console.log(JSON.stringify({ ok, meta, health }));
       quitting = true;
       stopHub();
       app.exit(ok ? 0 : 1);
       return;
+    }
+    if (MAC && app.isPackaged && !app.isInApplicationsFolder()) {
+      const { response } = await dialog.showMessageBox({
+        type: "question",
+        message: say("Install PlayGuard in Applications?", "Установить PlayGuard в Программы?"),
+        detail: say("PlayGuard will move itself and reopen. Your reports and settings stay.", "PlayGuard перенесёт себя и откроется снова. Отчёты и настройки сохранятся."),
+        buttons: [say("Install", "Установить"), say("Continue here", "Продолжить здесь")],
+        defaultId: 0, cancelId: 1,
+      });
+      if (response === 0) {
+        try { if (app.moveToApplicationsFolder()) return; }
+        catch (error) {
+          await dialog.showMessageBox({ type: "warning", message: say("Drag PlayGuard to Applications to finish installing.", "Перетащите PlayGuard в Программы, чтобы завершить установку."), detail: String(error) });
+        }
+      }
     }
     makeMenu();
     window = openWindow();

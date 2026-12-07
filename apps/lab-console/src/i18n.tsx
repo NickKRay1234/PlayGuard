@@ -36,6 +36,12 @@ const en = {
   "common.screensClean": "{n} of {total} screens without remarks",
 
   "verdict.pass": "Ready",
+  "network.documented": "Documented checks",
+  "network.partial": "Partial checks",
+  "network.basic": "Basic checks only",
+  "network.unverified": "Requirements not verified",
+  "result.basic": "Basic check complete — playthrough required",
+  "result.coverage": "Required evidence: {checked}/{required}",
   "verdict.warn": "Needs a look",
   "verdict.fail": "Not ready",
 
@@ -799,6 +805,12 @@ const ru: Record<Key, string> = {
   "common.screensClean": "экранов без замечаний: {n} из {total}",
 
   "verdict.pass": "Готов",
+  "network.documented": "Есть документация",
+  "network.partial": "Частичная проверка",
+  "network.basic": "Базовая проверка",
+  "network.unverified": "Требования не сверены",
+  "result.basic": "Базовая проверка завершена — нужно прохождение",
+  "result.coverage": "Обязательные проверки: {checked}/{required}",
   "verdict.warn": "Нужно посмотреть",
   "verdict.fail": "Не готов",
 
@@ -1560,6 +1572,12 @@ const fr: Record<Key, string> = {
   "common.screensClean": "{n} écrans sur {total} sans remarque",
 
   "verdict.pass": "Prêt",
+  "network.documented": "Vérifications documentées",
+  "network.partial": "Vérifications partielles",
+  "network.basic": "Vérifications de base",
+  "network.unverified": "Exigences non vérifiées",
+  "result.basic": "Vérification de base terminée — partie à tester",
+  "result.coverage": "Preuves requises : {checked}/{required}",
   "verdict.warn": "À vérifier",
   "verdict.fail": "Pas prêt",
 

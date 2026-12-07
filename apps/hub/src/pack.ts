@@ -1,3 +1,4 @@
+import { assessmentStatus } from "../../playwright-runner/src/assessment.ts";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -298,7 +299,7 @@ const gallerySection = async (texts: Texts, report: RunReport, folder: string, f
 };
 
 const checksSection = (texts: Texts, report: RunReport, lang: Lang): string => {
-  const rows = summarize(report, lang).rows.filter((row) => row.answer !== "unknown");
+  const rows = summarize(report, lang).rows;
   if (rows.length === 0) {
     return "";
   }
@@ -311,6 +312,7 @@ const checksSection = (texts: Texts, report: RunReport, lang: Lang): string => {
 export const reportPack = async (reportsDir: string, dir: string, lang: Lang): Promise<{ name: string; entries: ZipEntry[] }> => {
   const texts = TEXTS[lang];
   const { report, folder } = await readReport(reportsDir, dir);
+  report.status = assessmentStatus(report);
   const root = safeName(`${report.playable.name.replace(/\.html?$/i, "")}-client`);
   const files = collector(root);
   const answer = ANSWER[report.status];
@@ -322,7 +324,7 @@ export const reportPack = async (reportsDir: string, dir: string, lang: Lang): P
     <p class="eyebrow">${brandMark()} · ${escapeHtml(texts.title)}</p>
     <h1>${escapeHtml(report.playable.name)}</h1>
     <p class="lead">${escapeHtml(texts.checked(report.runs.length))} · ${escapeHtml(report.generatedAt)}</p>
-    <div class="status ${answer}"><span class="mark ${answer}">${GLYPH[answer]}</span>${escapeHtml(texts.verdicts[report.status])}</div>
+    <div class="status ${answer}"><span class="mark ${answer}">${GLYPH[answer]}</span>${escapeHtml(summarize(report, lang).headline)}</div>
   </header>
   ${await videoSection(texts, report, folder, files)}
   ${await gallerySection(texts, report, folder, files)}

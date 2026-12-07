@@ -61,7 +61,7 @@ export interface RunReport {
   by?: string;
   status: "pass" | "warn" | "fail";
   playable: { name: string; bytes: number; engine: string };
-  network?: { id: string; name: string; guessed: boolean; notes: string[]; docs?: string };
+  network?: { id: string; name: string; guessed: boolean; notes: string[]; docs?: string; rules?: import("@playable-lab/checks").NetworkRuleSnapshot };
   trace?: {
     sessionId: string;
     /** The other orientation's recording, when both were played. */

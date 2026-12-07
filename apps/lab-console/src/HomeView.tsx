@@ -1236,7 +1236,7 @@ const ResultStep = ({ flow, setFlow, library, batches, onOpenReport, onOpenBatch
     if (!status) {
       return;
     }
-    document.title = `${VERDICT_GLYPH[status]} ${t(`verdict.${status}` as Key)} · PlayGuard`;
+    document.title = `${VERDICT_GLYPH[status]} ${t(report?.coverage?.basic && status !== "fail" ? "result.basic" : `verdict.${status}` as Key)} · PlayGuard`;
     return () => {
       document.title = t("app.title");
     };
@@ -1282,7 +1282,8 @@ const ResultStep = ({ flow, setFlow, library, batches, onOpenReport, onOpenBatch
         <span className={`hero-mark ${status}`}>{VERDICT_GLYPH[status]}</span>
         <MickeyArt state={status === "pass" ? "celebrate" : status === "warn" ? "worried" : "upset"} size={118} className="hero-mickey" />
         <div className="hero-text">
-          <h1>{t(`verdict.${status}` as Key)}</h1>
+          <h1>{t(report?.coverage?.basic && status !== "fail" ? "result.basic" : `verdict.${status}` as Key)}</h1>
+          {report?.coverage && <p>{t("result.coverage", { checked: report.coverage.checked, required: report.coverage.required })}</p>}
           <p>{t(status === "pass" && flow.mode === "load" ? "result.pass.load" : (`result.${status}` as Key))}</p>
           <p className="dim">
             {report &&

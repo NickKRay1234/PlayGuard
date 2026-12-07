@@ -34,6 +34,8 @@ import { AD_SDK_MOCK_SOURCE, PLAYABLE_BRIDGE_SOURCE, wrapPlayableHtml } from "@p
 import { PROTOCOL_VERSION } from "@playable-lab/protocol";
 import type { AdEvent, DeviceProfile, Orientation, PointerSample, Rect, SessionTrace } from "@playable-lab/protocol";
 import { defaultTestChain } from "@playable-lab/test-chain";
+import { networkRuleSnapshot } from "@playable-lab/checks";
+import { assessmentStatus } from "./assessment.ts";
 import { chromium, webkit } from "playwright";
 import type { Browser, BrowserContext, CDPSession, Page } from "playwright";
 import { AI_PROVIDERS, aiCheck, createProvider } from "./ai.ts";
@@ -2338,7 +2340,7 @@ const main = async (): Promise<number> => {
       engine: playable.engine,
     },
     network: network
-      ? { id: network.id, name: network.name, guessed: !explicit, notes: network.notes, docs: network.docs }
+      ? { id: network.id, name: network.name, guessed: !explicit, notes: network.notes, docs: network.docs, rules: networkRuleSnapshot(network) }
       : undefined,
     trace:
       trace && plan
@@ -2378,6 +2380,7 @@ const main = async (): Promise<number> => {
         }
       : undefined,
   };
+  report.status = assessmentStatus(report);
   report.summary = summarize(report, lang as Lang);
   await writeFile(path.join(outDir, "index.html"), renderReport(report), "utf8");
   await writeFile(path.join(outDir, "report.json"), JSON.stringify(report, null, 2), "utf8");
@@ -2388,8 +2391,8 @@ const main = async (): Promise<number> => {
       `\nAI        ${ai.budget.calls} calls, ${ai.budget.input} input + ${ai.budget.output} output tokens${ai.budget.used >= ai.budget.limit ? " (budget reached)" : ""}`
     );
   }
-  console.log(`\n${status.toUpperCase()}  ${path.join(outDir, "index.html")}`);
-  return status === "fail" ? 1 : 0;
+  console.log(`\n${report.status.toUpperCase()}  ${path.join(outDir, "index.html")}`);
+  return report.status === "fail" ? 1 : 0;
 };
 
 /** The inline scripts of a page, for reading when the playable could not be watched running. */
@@ -2494,6 +2497,7 @@ const mergeInto = async (outDir: string, only: string, fresh: DeviceRun[], lang:
       message: "",
     })),
   ]);
+  report.status = assessmentStatus(report);
   report.summary = summarize(report, report.summary?.lang || lang);
   await writeFile(path.join(outDir, "index.html"), renderReport(report), "utf8");
   await writeFile(path.join(outDir, "report.json"), JSON.stringify(report, null, 2), "utf8");

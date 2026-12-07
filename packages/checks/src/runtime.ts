@@ -146,10 +146,10 @@ export const runRuntimeChecks = (
     results.push({
       id: "responds",
       title: "Reacts to input",
-      status: still ? "warn" : "pass",
+      status: still ? "warn" : "info",
       message: still
         ? `The screen is the same before and after ${plural(evidence.inputs, "input")}: taps may be missing their targets on this screen size.`
-        : `The screen changed after ${plural(evidence.inputs, "input")}.`,
+        : `Visual change after ${plural(evidence.inputs, "input")}; input response is unconfirmed because animation can also change the screen.`,
     });
   }
 

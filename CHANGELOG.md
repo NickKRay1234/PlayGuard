@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Results now distinguish a basic load check from release readiness. Missing input, CTA, screen or network evidence can no longer produce Ready.
+- Animated pictures are identified as indirect evidence, so a moving background cannot prove a broken button works.
+- Reports retain the version, sources, support level and verification date of the network rules used. Unverified rules are explicitly marked.
+- Windows installs for the current user in one click; Mac offers to move itself into Applications. Signed Mac releases support automatic updates.
+- CI checks the interface and runtime on Linux, Mac and Windows, builds every installer, and publishes only a complete verified release.
+- Mac signing queues file reads to avoid failures while scanning bundled WebKit. Release updates preserve both Intel and Apple-chip downloads.
+
+
 ## 1.1.0 — 5 October 2026
 
 - PlayGuard as an installed app for macOS and Windows (`apps/desktop`): an installer with the browsers inside, no Node.js needed, a window of its own, keeps working for the team from the menu bar / tray, updates from GitHub Releases. Built by `.github/workflows/release.yml` on a `v*` tag.

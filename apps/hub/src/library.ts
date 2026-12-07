@@ -1,3 +1,4 @@
+import { assessmentStatus, coverageOf } from "../../playwright-runner/src/assessment.ts";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fpsZone, runTraceChecks, summarizeFps } from "@playable-lab/checks";
@@ -16,6 +17,7 @@ export interface ReportSummary {
   url: string;
   generatedAt: string;
   status: Verdict;
+  coverage?: { complete: boolean; basic: boolean; checked: number; required: number };
   playable: string;
   network: string | null;
   sessionId: string | null;
@@ -191,7 +193,8 @@ export class Library {
         dir,
         url: `/reports/${encodeURIComponent(dir)}/index.html`,
         generatedAt: String(raw.generatedAt || ""),
-        status: raw.status,
+        status: assessmentStatus(raw),
+        coverage: coverageOf(raw),
         playable: String(raw.playable?.name || dir),
         network: raw.network?.name || null,
         sessionId: raw.trace?.sessionId || null,

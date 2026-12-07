@@ -30,6 +30,10 @@ const changes = lines.slice(start + 1, end).join("\n").trim();
 const repo = "https://github.com/Micky-52Entertainment/PlayGuard";
 const file = (name) => `[\`PlayGuard-${version}-${name}\`](${repo}/releases/download/v${version}/PlayGuard-${version}-${name})`;
 
+const signed = process.env.PLAYGUARD_SIGNED === "1";
+const firstStart = signed
+  ? "**Install.** Mac: open the DMG and drag PlayGuard to Applications (or open it and choose Install). Windows: open the EXE; it installs for your account and starts PlayGuard. macOS builds are signed and notarized; Windows builds are signed. SmartScreen may still ask about a new publisher."
+  : "**Install.** Mac: open the DMG and drag PlayGuard to Applications (or open it and choose Install). Windows: open the EXE; it installs for your account and starts PlayGuard. This build has no developer certificate: on Mac use System Settings → Privacy & Security → Open Anyway; Windows may show More info → Run anyway.";
 process.stdout.write(`## Download
 
 | Computer | File |
@@ -40,11 +44,9 @@ process.stdout.write(`## Download
 
 The other files are for automatic updates; you do not need them.
 
-**First start.** The app is not signed with a developer certificate yet, so the system asks once:
-- **Mac:** open PlayGuard, press Done, then System Settings → Privacy & Security → **Open Anyway**.
-- **Windows:** "Windows protected your PC" → **More info → Run anyway**.
+${firstStart}
 
-Allow local network access when asked: phones and teammates reach PlayGuard through it. Already installed? Windows updates by itself on quit; on a Mac drag the new version into Applications. Checks and reports are kept.
+Allow local network access when asked: phones and teammates reach PlayGuard through it. Already installed? Windows and signed Mac installations update on quit. Unsigned Mac installations open the download page for manual updates. Checks and reports are kept.
 
 Full guide and troubleshooting: [docs/INSTALL.md](${repo}/blob/main/docs/INSTALL.md) · по-русски: [КАК-НАЧАТЬ.md](${repo}/blob/main/%D0%9A%D0%90%D0%9A-%D0%9D%D0%90%D0%A7%D0%90%D0%A2%D0%AC.md)
 

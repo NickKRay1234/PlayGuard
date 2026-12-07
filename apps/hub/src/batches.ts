@@ -1,3 +1,4 @@
+import { assessmentStatus } from "../../playwright-runner/src/assessment.ts";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { detectNetwork, networkById, networkNameFromFile, overallStatus, runStaticChecks } from "@playable-lab/checks";
@@ -291,6 +292,8 @@ export class BatchStore {
         for (let b = 0; b < batch.builds.length; b += 1) {
           if (batch.builds[b].state === "queued" || batch.builds[b].state === "running") {
             batch.builds[b].state = "interrupted";
+          } else if (batch.builds[b].state === "done" && batch.builds[b].reportDir) {
+            await this._applyReport(batch.builds[b], batch.builds[b].reportDir!);
           }
         }
         this._batches.set(batch.id, batch);
@@ -583,7 +586,7 @@ export class BatchStore {
         // An old phone answers only for itself: its load and error checks stay in its own section.
         checks: run.checks.filter((check) => check.id === "old-phone" || check.id === "old-code"),
       })))];
-      build.verdict = overallStatus(build.checks);
+      build.verdict = assessmentStatus(report as import("../../playwright-runner/src/report.ts").RunReport);
       build.screens = screens;
       build.reportDir = reportDir;
       build.reportUrl = `/reports/${encodeURIComponent(reportDir)}/index.html`;

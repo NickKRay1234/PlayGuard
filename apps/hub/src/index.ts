@@ -1,3 +1,4 @@
+import { networkRuleSnapshot } from "@playable-lab/checks";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -710,6 +711,7 @@ const start = async (): Promise<void> => {
         ctaCall: network.ctaCall,
         notes: network.notes,
         docs: network.docs,
+        rules: networkRuleSnapshot(network),
       }))
     );
   });

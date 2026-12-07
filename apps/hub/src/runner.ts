@@ -120,10 +120,9 @@ export const runRunner = (
     const child = BUILT_RUNNER
       ? // The installed app: the runner is built to plain JavaScript and runs on the app's own Node.
         spawn(NODE, [BUILT_RUNNER, ...fullArgs], { cwd: root, env: { ...env, ELECTRON_RUN_AS_NODE: "1" } })
-      : spawn(path.join(root, "node_modules/.bin/tsx"), [path.join(root, "apps/playwright-runner/src/index.ts"), ...fullArgs], {
+      : spawn(NODE, ["--import", "tsx", path.join(root, "apps/playwright-runner/src/index.ts"), ...fullArgs], {
           cwd: root,
           env,
-          shell: process.platform === "win32",
         });
     let output = "";
     let pending = "";

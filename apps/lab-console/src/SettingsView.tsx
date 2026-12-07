@@ -62,9 +62,9 @@ const ScopeSection = ({
   update: (change: unknown) => Promise<void>;
 }) => {
   const { t, lang } = useI18n();
-  const [networks, setNetworks] = useState<Array<{ id: string; name: string }>>([]);
+  const [networks, setNetworks] = useState<Array<{ id: string; name: string; rules?: { support: "documented" | "partial" | "basic"; lastVerifiedAt: string | null } }>>([]);
   useEffect(() => {
-    void api<Array<{ id: string; name: string }>>("/api/networks").then(setNetworks, () => undefined);
+    void api<Array<{ id: string; name: string; rules?: { support: "documented" | "partial" | "basic"; lastVerifiedAt: string | null } }>>("/api/networks").then(setNetworks, () => undefined);
   }, []);
   if (!settings) {
     return null;
@@ -135,6 +135,7 @@ const ScopeSection = ({
               />
               <span>
                 <b>{network.name}</b>
+                <small>{t(`network.${network.rules?.support || "basic"}`)} · {network.rules?.lastVerifiedAt || t("network.unverified")}</small>
               </span>
             </label>
           );

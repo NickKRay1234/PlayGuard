@@ -1,5 +1,12 @@
 export type Packaging = "html" | "zip" | "html-or-zip";
 
+export interface NetworkRuleSnapshot {
+  revision: string;
+  support: "documented" | "partial" | "basic";
+  sources: string[];
+  lastVerifiedAt: string | null;
+}
+
 export interface SourceRule {
   pattern: RegExp;
   message: string;
@@ -37,6 +44,7 @@ export interface AdNetworkProfile {
   discouragedSource: SourceRule[];
   notes: string[];
   docs?: string;
+  rules?: NetworkRuleSnapshot;
 }
 
 const MB = 1024 * 1024;
@@ -317,6 +325,14 @@ AD_NETWORKS.push(
     notes: ["A single HTML up to 5 MB, or a zip up to 10 MB."],
   })
 );
+
+/** Source links describe provenance, not a promise that a network will accept a build. */
+export const networkRuleSnapshot = (network: AdNetworkProfile): NetworkRuleSnapshot => network.rules || ({
+  revision: "2026-12-07.1",
+  support: network.docs && network.ctaApis.length ? "documented" : network.ctaApis.length ? "partial" : "basic",
+  sources: network.docs ? [network.docs] : [],
+  lastVerifiedAt: null,
+});
 
 /** Hosts build tools call on their own; the playable's author did not add them. */
 export const TELEMETRY_HOSTS = ["collector.lunalabs.io"];

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { app, dialog, Notification, shell } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { UpdateInfo } from "electron-updater";
@@ -9,7 +11,11 @@ const say = (en: string, russian: string): string => (ru() ? russian : en);
 
 // macOS installs an update only into a signed app. Until PlayGuard is signed,
 // the Mac app says a new version is out and opens its download page.
-const canInstall = process.platform !== "darwin";
+const canInstall = process.platform !== "darwin" || (() => {
+  try {
+    return JSON.parse(readFileSync(path.join(app.getAppPath(), "package.json"), "utf8")).playguardMacUpdates === true;
+  } catch { return false; }
+})();
 
 let asked = false;
 

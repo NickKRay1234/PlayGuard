@@ -14,6 +14,7 @@ export interface ReportSummary {
   url: string;
   generatedAt: string;
   status: Verdict;
+  coverage?: { complete: boolean; basic: boolean; checked: number; required: number };
   playable: string;
   network: string | null;
   sessionId: string | null;

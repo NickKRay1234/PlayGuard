@@ -1,88 +1,70 @@
 name: Release
-
-# Push a tag like v1.1.0 (the version in apps/desktop/package.json) to build the
-# installers for macOS (Apple chip and Intel) and Windows into a draft release,
-# with the download guide and the CHANGELOG section on its page. Publishing the
-# draft on GitHub makes the installed apps offer the update. See docs/RELEASING.md.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-
+    inputs:
+      signed:
+        description: Require signing certificates and macOS notarization
+        type: boolean
+        default: false
 permissions:
-  contents: write
-
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-14 # Apple chip
-          - os: macos-15-intel # Intel
-          - os: windows-latest
-    runs-on: ${{ matrix.os }}
+  validate:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm ci
-        working-directory: apps/desktop
-      - name: Tag matches the app version
+      - name: Validate release version before building
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: test "v$(node -p "require('./apps/desktop/package.json').version")" = "$GITHUB_REF_NAME"
-      - name: CHANGELOG has this version
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" > /dev/null
-      - run: npm run bundle
-        working-directory: apps/desktop
-      - run: npm run browsers
-        working-directory: apps/desktop
-      - name: Build installers
-        working-directory: apps/desktop
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Ad hoc signing walks every file of the bundled browsers at once; the
-        # macOS default of 256 open files is not enough (EMFILE).
         run: |
-          ulimit -n 65536 2>/dev/null || ulimit -n "$(ulimit -Hn)" || true
-          npx electron-builder --config electron-builder.yml --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
-      - name: Smoke test the built app
-        working-directory: apps/desktop
-        shell: bash
-        env:
-          PLAYGUARD_SMOKE: "1"
-        run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            ./release/win-unpacked/PlayGuard.exe
-          else
-            ./release/mac*/PlayGuard.app/Contents/MacOS/PlayGuard
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: playguard-${{ matrix.os }}
-          path: |
-            apps/desktop/release/*.dmg
-            apps/desktop/release/*.exe
-          if-no-files-found: error
-
-  # The draft's page: which file to download, the first start, what changed.
-  notes:
+          test "v$(node -p "require('./apps/desktop/package.json').version")" = "$GITHUB_REF_NAME"
+          node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" > /dev/null
+  checks:
+    needs: validate
+    uses: ./.github/workflows/check.yml
+  desktop:
+    needs: checks
+    uses: ./.github/workflows/desktop.yml
+    with:
+      signed: ${{ inputs.signed == true || vars.PLAYGUARD_SIGNED_RELEASES == 'true' }}
+    secrets: inherit
+  publish:
     needs: desktop
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Write the release page
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: playguard-*
+          path: work/artifacts
+      - run: npm ci --prefix apps/desktop
+      - name: Assemble verified downloads and update manifests
+        run: node apps/desktop/scripts/collect-release.mjs work/artifacts work/release
+      - name: Publish one complete release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PLAYGUARD_SIGNED: ${{ vars.PLAYGUARD_SIGNED_RELEASES == 'true' && '1' || '0' }}
+        shell: bash
         run: |
-          node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
-          gh release edit "$GITHUB_REF_NAME" --title "PlayGuard ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" > work/release-notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = "true" || { echo "Refusing to overwrite a published release"; exit 1; }
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "PlayGuard ${GITHUB_REF_NAME#v}" --notes-file work/release-notes.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" work/release/* --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file work/release-notes.md --draft=false --latest

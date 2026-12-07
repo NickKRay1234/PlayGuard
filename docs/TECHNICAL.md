@@ -471,3 +471,31 @@ To cover both orientations, use two chain steps.
 ## Future plugins
 
 See [`plugins/README.md`](../plugins/README.md). They subscribe to traces; they do not own input.
+
+
+## Evidence and readiness
+
+`assessment.ts` is the shared readiness policy for the runner, summaries, history,
+batches and exports. A missing/skip/info result is not a pass. Coverage requires
+load, JS errors, render, network, input response, CTA, pre-input sound and browser
+APIs on every selected main screen, plus a passed size check and a documented
+network-rules snapshot with a verification date. Other failures/warnings retain
+priority. This describes the selected scope, not every possible real device.
+
+The `responds` image-difference heuristic now yields info for a changing image:
+it cannot distinguish input effects from animation. Until stronger response
+evidence is recorded, the report remains incomplete even if other checks pass.
+A static image with replayed input remains a warning. A no-input run is a basic
+check, not release approval. Existing JSON reports are reassessed when read by
+history and exports; previously saved HTML files are historical artifacts.
+
+Network profiles can carry `rules: { revision, support, sources, lastVerifiedAt }`.
+Support is documented, partial or basic. A source URL alone is not verification.
+The migrated profiles deliberately have lastVerifiedAt=null. To verify a profile,
+compare its implemented checks against official specifications, add its sources
+and verification date, bump its revision and add regression fixtures. Reports
+freeze that snapshot instead of reading today's rules when an old report opens.
+
+`npm run test:runtime` includes an animated playable with intentionally dead
+controls. `npm run test:release` verifies complete assets, manifest hashes and
+both Mac architectures. `npm run verify` runs these together with unit/UI tests.

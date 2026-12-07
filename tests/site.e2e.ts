@@ -39,13 +39,15 @@ const api = async <T>(pathname: string, init: RequestInit = {}): Promise<T> => {
 /** A browser tab as a returning teammate: English, named, tour and setup notes seen. */
 const teammate = async (options: { viewport?: { width: number; height: number }; fresh?: boolean } = {}): Promise<{ context: BrowserContext; page: Page }> => {
   const context = await browser.newContext({ viewport: options.viewport || { width: 1280, height: 860 } });
-  await context.addInitScript((fresh: boolean) => {
+  const health = await api<{ missing: string[] }>("/api/health");
+  await context.addInitScript(({ fresh, missing }: { fresh: boolean; missing: string[] }) => {
+    localStorage.setItem("playable-lab.setup-later", missing.join(","));
     localStorage.setItem("playable-lab.lang", "en");
     if (!fresh) {
       localStorage.setItem("playable-lab.tour-seen", "1");
       localStorage.setItem("playable-lab.name", "Site test");
     }
-  }, Boolean(options.fresh));
+  }, { fresh: Boolean(options.fresh), missing: health.missing });
   const page = await context.newPage();
   page.on("pageerror", (error) => {
     hubLog += `\n[page error] ${error.message}`;
@@ -63,7 +65,7 @@ const dismissSetup = async (page: Page): Promise<void> => {
 
 before(async () => {
   data = await mkdtemp(path.join(os.tmpdir(), "playguard-site-"));
-  hub = spawn(path.join(ROOT, "node_modules/.bin/tsx"), [path.join(ROOT, "apps/hub/src/index.ts")], {
+  hub = spawn(process.execPath, ["--import", "tsx", path.join(ROOT, "apps/hub/src/index.ts")], {
     cwd: ROOT,
     env: { ...process.env, HUB_PORT: String(PORT), PLAYGUARD_DATA: data },
     stdio: ["ignore", "pipe", "pipe"],
@@ -119,9 +121,9 @@ describe("PlayGuard site", { timeout: 600000 }, () => {
     const { context, page } = await teammate();
     await page.goto(HUB);
     await dismissSetup(page);
-    await page.getByRole("button", { name: "Try it on a sample" }).click();
+    await page.locator('.dropzone input[type="file"]').first().setInputFiles(path.join(ROOT, "samples/demo/demo.html"));
     const gate = page.locator(".gate");
-    await gate.waitFor();
+    await gate.waitFor({ timeout: 5000 }).catch(async (error) => { throw new Error(`${error}\n${await page.locator("body").innerText()}`); });
     const quick = page.getByRole("button", { name: "Quick check" });
     assert.equal(await quick.isDisabled(), true, "the start buttons are locked while the links are not confirmed");
     await gate.locator("input[type=checkbox]").check();
@@ -134,13 +136,13 @@ describe("PlayGuard site", { timeout: 600000 }, () => {
     await page.goto(HUB);
     await dismissSetup(page);
     await page.getByRole("button", { name: "Try it on a sample" }).click();
-    await page.locator(".gate input[type=checkbox]").check();
+    // The sample intentionally bypasses the store-link gate.
     // Quick before sending is the default depth; full is one click away.
     assert.equal(await page.locator('.depth-option[aria-checked="true"]').innerText().then((text) => /Quick/.test(text)), true);
     await page.getByRole("button", { name: "Quick check" }).click();
     await page.locator(".hero").waitFor({ timeout: 300000 });
     await page.locator(".depth-upgrade").waitFor();
-    assert.match(await page.locator(".hero h1").innerText(), /Ready|Needs a look|Not ready/);
+    assert.match(await page.locator(".hero h1").innerText(), /Basic check complete|Needs a look|Not ready/);
     await page.locator(".result-tile").first().waitFor();
     const reports = await api<Array<{ dir: string; url: string }>>("/api/reports");
     assert.equal(reports.length, 1, "the check wrote one report");
@@ -284,13 +286,7 @@ describe("PlayGuard site", { timeout: 600000 }, () => {
   });
 
   test("the first check lights up the button to press", async () => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await context.addInitScript(() => {
-      localStorage.setItem("playable-lab.lang", "en");
-      localStorage.setItem("playable-lab.tour-seen", "1");
-      localStorage.setItem("playable-lab.name", "New teammate");
-    });
-    const page = await context.newPage();
+    const { context, page } = await teammate();
     await page.goto(HUB);
     await dismissSetup(page);
     await page.locator('[data-guide="upload"].guide-glow').waitFor({ timeout: 5000 });

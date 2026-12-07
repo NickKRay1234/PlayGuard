@@ -1,5 +1,7 @@
 # Installing PlayGuard
 
+> **Simpler installation:** Windows installs for your account in one click and opens PlayGuard. On Mac, drag the app to Applications or open it and choose **Install**. Reports remain when updating. Signed/notarized releases avoid the unidentified-developer flow on Mac; unsigned trial builds still need the steps below. Signed Mac builds support automatic updates; unsigned builds offer the download page.
+
 PlayGuard runs on **one computer** in the office. Everyone else opens a link in
 their browser and installs nothing. Phones open playables through a QR code
 with the regular camera.
@@ -10,7 +12,7 @@ with the regular camera.
 
 | | |
 | --- | --- |
-| **Computer** | A Mac with macOS 13 (Ventura) or newer, Apple chip or Intel. Or a PC with Windows 10 or 11, 64-bit |
+| **Computer** | A Mac with macOS 15 (Sequoia) or newer, Apple chip or Intel. Or a PC with Windows 10 or 11, 64-bit |
 | **Memory** | 8 GB, 16 GB recommended: a check runs several browsers at once |
 | **Disk** | About 2 GB for the app, plus room for reports (Settings → Storage shows how much they take) |
 | **Network** | The computer, the phones and the teammates on the same Wi-Fi or office network |
@@ -35,7 +37,7 @@ The `.zip`, `.blockmap` and `latest*.yml` files on the same page are for automat
 
 **Mac.** Open the `.dmg` and drag **PlayGuard** into **Applications**.
 
-**Windows.** Run the `.exe`. The installer asks where to install and adds PlayGuard to the Start menu and the desktop.
+**Windows.** Run the `.exe`. It installs for your account, creates Start menu and desktop shortcuts, and starts PlayGuard. There is no directory wizard or administrator prompt.
 
 ## 3. First start
 

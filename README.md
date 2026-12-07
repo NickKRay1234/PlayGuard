@@ -6,7 +6,7 @@
 
 **PlayGuard checks playables — the interactive mini-games inside ads — before they go to an ad network.**
 
-Someone plays the playable once: on a phone, with the mouse, or an AI does it. PlayGuard replays that playthrough on screens of every shape and watches for errors, sound, the install button and each ad network's rules. In the end it gives one clear verdict: **Ready**, **Needs a look** or **Not ready**.
+Someone plays the playable once: on a phone, with the mouse, or an AI does it. PlayGuard replays that playthrough on screens of every shape and watches for errors, sound, the install button and each ad network's rules. Results show **Ready**, **Needs a look** or **Not ready**, with the evidence covered. A load-only run is a **basic check**, never release approval.
 
 ![Result of a check](docs/images/3-result.png)
 
@@ -78,7 +78,7 @@ While it runs you see how many screens are done and about how long is left. You 
 
 ### 4. Result
 
-On top, one verdict: **Ready**, **Needs a look** or **Not ready**. Under it, plain answers to simple questions:
+On top, a verdict and required evidence covered. **Ready** requires every mandatory check on every selected screen, a checked size limit, and a documented, verified network-rules snapshot. Missing evidence means **Needs a look**; a load-only run is described as a **basic check**. Under it, plain answers to simple questions:
 
 - Does the install button open the store?
 - Does it work without the internet?
@@ -94,7 +94,7 @@ The answers are grouped into needs fixing, worth checking, not tested and fine, 
 - **It loads** at all.
 - **No code errors** that break the game.
 - **The screen is not blank**: sometimes everything "loads" and the screen is one flat colour.
-- **It reacts to touches.**
+- **Visual changes after touches** are indirect evidence, not proof of working controls: animation can change the picture on its own. This remains unconfirmed and prevents Ready until stronger evidence is available.
 - **The install button** works, opens the store of that platform (App Store on iPhone, Google Play on Android) and the right app, and does not fire by itself without a touch.
 - **No internet requests**, where the network forbids them.
 - **Sound**: silent until the first touch, and silent while the ad is hidden.
@@ -122,7 +122,7 @@ By default PlayGuard takes one screen of each shape — 21:9 and 20:9 tall phone
 
 ### Ad networks
 
-PlayGuard knows the rules of 27 networks: AppLovin, Unity Ads, Meta, Mintegral, Google Ads, TikTok / Pangle, ironSource, Vungle, Liftoff, Moloco, Snapchat and more. For each one: the size limit, the allowed way to open the store, and other requirements. Network requirements change over time, so re-check them before an important release.
+PlayGuard has profiles with different levels of coverage for 27 networks: AppLovin, Unity Ads, Meta, Mintegral, Google Ads, TikTok / Pangle, ironSource, Vungle, Liftoff, Moloco, Snapchat and more. For each one: the size limit, the allowed way to open the store, and other requirements. Each report keeps a rules revision, support level, source links and last verification date. Imported legacy rules have no verified date and are marked accordingly. Confirm them against the network’s current specifications before release. Basic/partial profiles do not certify network compliance.
 
 During a check PlayGuard stands in for what a network adds to the ad in real life (MRAID or `FbPlayableAd`, for example). So pressing Install does not go to the real store: the call is recorded and checked.
 
@@ -176,8 +176,8 @@ Reports are written in Russian, English or French, in the language of the consol
 
 Download the installer from [Releases](https://github.com/Micky-52Entertainment/PlayGuard/releases/latest):
 
-- **Mac with an Apple chip (M1 and newer):** `PlayGuard-…-mac-arm64.dmg`; **Intel Mac:** `PlayGuard-…-mac-x64.dmg`. Open it and drag PlayGuard into Applications.
-- **Windows:** `PlayGuard-…-win-x64.exe`. It installs PlayGuard with a Start menu and a desktop shortcut.
+- **Mac with an Apple chip (M1 and newer):** `PlayGuard-…-mac-arm64.dmg`; **Intel Mac:** `PlayGuard-…-mac-x64.dmg`. Open it and drag PlayGuard into Applications, or open PlayGuard and choose **Install** to move it there.
+- **Windows:** `PlayGuard-…-win-x64.exe`. It installs for your account in one click, creates shortcuts, and starts PlayGuard; no administrator access is requested.
 
 Nothing else is needed: Node.js and the browsers for the checks are inside. The app is not signed yet, so the first start needs one extra click:
 
@@ -186,7 +186,7 @@ Nothing else is needed: Node.js and the browsers for the checks are inside. The 
 
 Requirements, updating, removing and what to do when something does not work: [docs/INSTALL.md](docs/INSTALL.md).
 
-Allow incoming connections when the system asks: phones and teammates reach PlayGuard through them. Closing the window keeps PlayGuard working for the team; quit it from the icon in the menu bar (Mac) or next to the clock (Windows). Checks, reports and settings are kept in `~/Library/Application Support/PlayGuard` (Mac) or `%APPDATA%\PlayGuard` (Windows) and stay when the app is updated or removed. On Windows updates install by themselves when you quit PlayGuard; on a Mac PlayGuard says when a new version is out and opens its download page.
+Allow incoming connections when the system asks: phones and teammates reach PlayGuard through them. Closing the window keeps PlayGuard working for the team; quit it from the icon in the menu bar (Mac) or next to the clock (Windows). Checks, reports and settings are kept in `~/Library/Application Support/PlayGuard` (Mac) or `%APPDATA%\PlayGuard` (Windows) and stay when the app is updated or removed. Windows and signed Mac installations update when you quit. Unsigned Mac installations open the download page for manual updates.
 
 ### From the project folder (for developers)
 

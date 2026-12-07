@@ -65,6 +65,8 @@ const electronCommon = { bundle: true, platform: "node", format: "cjs", target: 
 await build({ ...electronCommon, entryPoints: [path.join(DESKTOP, "src/main.ts")], outfile: path.join(STAGE, "main.cjs") });
 await build({ ...electronCommon, entryPoints: [path.join(DESKTOP, "src/preload.cts")], outfile: path.join(STAGE, "preload.cjs") });
 
+cpSync(path.join(DESKTOP, "scripts/browser-smoke.mjs"), path.join(STAGE, "out/browser-smoke.mjs"));
+
 // 4. The files the hub and runner read at run time, at the same paths as in the repo.
 const copy = (from) => cpSync(path.join(ROOT, from), path.join(STAGE, from), { recursive: true });
 copy("apps/lab-console/dist");
@@ -88,7 +90,7 @@ writeFileSync(
       main: "main.cjs",
       dependencies: {
         playwright: lockedVersion("playwright"),
-        "electron-updater": desktop.devDependencies["electron-updater"],
+        "electron-updater": JSON.parse(readFileSync(path.join(DESKTOP, "package-lock.json"), "utf8")).packages["node_modules/electron-updater"].version,
       },
     },
     null,

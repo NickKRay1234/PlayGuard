@@ -219,6 +219,9 @@ const RULES: Rule[] = [
     "Экран не изменился после нажатий ($1): на этом размере экрана они могут не попадать по кнопкам.",
     "L'écran est identique avant et après $1 appui(s) : sur cette taille d'écran, les appuis manquent peut-être leur cible."
   ),
+  rule(/^Visual change after (\d+) inputs?; input response is unconfirmed because animation can also change the screen\.$/,
+    "Картинка изменилась после нажатий ($1), но реакция на ввод не подтверждена: причиной может быть анимация.",
+    "Changement visuel après $1 appui(s), mais la réaction reste non confirmée : une animation peut aussi modifier l'écran."),
   rule(/^The screen changed after (\d+) inputs?\.$/, "Экран изменился после нажатий ($1).", "L'écran a changé après $1 appui(s)."),
   rule(
     /^The playable ran without touching the network\.(.*)$/,

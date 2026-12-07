@@ -338,3 +338,10 @@ test("the link gate stops a check until the playable's links match the app", () 
   assert.equal(linkGate([ios, play], { ios: "1479305181" }).verdict, "unknown-store");
   assert.equal(linkGate([], apps).verdict, "absent");
 });
+
+
+test("animation alone is only indirect evidence of interaction", () => {
+  const result = byId(runRuntimeChecks(evidence({ changeScore: 100 })), "responds");
+  assert.equal(result.status, "info");
+  assert.match(result.message, /unconfirmed/);
+});

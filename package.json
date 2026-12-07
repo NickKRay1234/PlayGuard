@@ -16,8 +16,10 @@
     "autoplay": "npm run start -w @playable-lab/playwright-runner -- --autoplay",
     "test": "tsx --test \"packages/*/src/*.test.ts\" \"apps/*/src/*.test.ts\"",
     "test:site": "npm run build -w @playable-lab/lab-console && tsx --test tests/site.e2e.ts",
-    "verify": "npm test && npm run test:site",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "verify": "npm run typecheck && npm test && npm run test:runtime && npm run test:site && npm run test:release",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:runtime": "tsx --test tests/runtime.e2e.ts",
+    "test:release": "node --test tests/release.test.mjs"
   },
   "devDependencies": {
     "tsx": "^4.19.3",

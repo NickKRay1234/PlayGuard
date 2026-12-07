@@ -2,6 +2,8 @@ import type { CheckResult } from "@playable-lab/checks";
 import type { Orientation } from "@playable-lab/protocol";
 import type { Lang } from "./ai.ts";
 import type { DeviceRun, RunReport } from "./report.ts";
+import { networkSummary } from "./network-summary.ts";
+import { assessmentStatus, coverageOf } from "./assessment.ts";
 import { tr, trCheck } from "./report-i18n.ts";
 
 export type Answer = "yes" | "partly" | "no" | "unknown";
@@ -32,6 +34,7 @@ export interface PlainSummary {
   lang: Lang;
   verdict: Verdict;
   headline: string;
+  coverage: ReturnType<typeof coverageOf>;
   orientations: OrientationSummary[];
   rows: SummaryRow[];
 }
@@ -97,7 +100,7 @@ const TEXTS: Record<Lang, Texts> = {
       yes: "The screen changes when it is tapped.",
       partly: "On some screens nothing changed after the taps. The buttons may sit elsewhere there: check by hand.",
       no: "It does not react to taps.",
-      unknown: "Not tested: nobody played the ad in this run.",
+      unknown: "Input response is unconfirmed. Visual changes alone do not prove that the controls work.",
     },
     cta: {
       q: "Does the install button open the store?",
@@ -234,7 +237,7 @@ const TEXTS: Record<Lang, Texts> = {
       yes: "После нажатий экран меняется.",
       partly: "На части экранов после нажатий ничего не изменилось. Возможно, кнопки там стоят в другом месте: проверьте вручную.",
       no: "На нажатия не реагирует.",
-      unknown: "Не проверялось: в этом прогоне в рекламу никто не играл.",
+      unknown: "Реакция на ввод не подтверждена. Изменения картинки сами по себе не доказывают работу управления.",
     },
     cta: {
       q: "Кнопка установки открывает магазин?",
@@ -371,7 +374,7 @@ const TEXTS: Record<Lang, Texts> = {
       yes: "L'écran change quand on le touche.",
       partly: "Sur certains écrans, rien n'a changé après les appuis. Les boutons y sont peut-être placés ailleurs : vérifiez à la main.",
       no: "Elle ne réagit pas aux appuis.",
-      unknown: "Non testé : personne n'a joué la publicité pendant cette vérification.",
+      unknown: "Réaction aux appuis non confirmée. Un changement visuel ne prouve pas que les commandes fonctionnent.",
     },
     cta: {
       q: "Le bouton d'installation ouvre-t-il le store ?",
@@ -491,6 +494,9 @@ interface Words {
   allScreens: (count: number) => string;
   screensClean: (clean: number, total: number) => string;
   notTested: string;
+  basic: string;
+  incomplete: string;
+  coverage: string;
   headline: Record<Verdict, (count: number) => string>;
   group: Record<Answer, string>;
   answer: Record<Answer, string>;
@@ -504,6 +510,9 @@ export const WORDS: Record<Lang, Words> = {
     allScreens: (count) => (count === 1 ? "the only screen" : `all ${count} screens`),
     screensClean: (clean, total) => `${clean} of ${total} screens clean`,
     notTested: "Not tested in this run.",
+    basic: "Basic check passed; playthrough still required",
+    incomplete: "Not enough evidence for release",
+    coverage: "Required checks covered",
     headline: {
       ready: () => "Ready: nothing to fix",
       check: (count) => `Works, but ${count} ${count === 1 ? "thing needs" : "things need"} a look`,
@@ -521,6 +530,9 @@ export const WORDS: Record<Lang, Words> = {
     allScreens: (count) => (count === 1 ? "единственный экран" : `все экраны (${count})`),
     screensClean: (clean, total) => `без замечаний ${clean} из ${total} экранов`,
     notTested: "В этом прогоне не проверялось.",
+    basic: "Базовая проверка пройдена; нужно прохождение",
+    incomplete: "Недостаточно данных для выпуска",
+    coverage: "Покрытие обязательных проверок",
     headline: {
       ready: () => "Готово: исправлять нечего",
       check: (count) => `Работает, но нужно проверить. Замечаний: ${count}`,
@@ -538,6 +550,9 @@ export const WORDS: Record<Lang, Words> = {
     allScreens: (count) => (count === 1 ? "le seul écran" : `les ${count} écrans`),
     screensClean: (clean, total) => `${clean} ${clean < 2 ? "écran" : "écrans"} sur ${total} sans remarque`,
     notTested: "Non testé pendant cette vérification.",
+    basic: "Vérification de base réussie ; partie à tester",
+    incomplete: "Preuves insuffisantes pour la sortie",
+    coverage: "Couverture des vérifications requises",
     headline: {
       ready: () => "Prêt : rien à corriger",
       check: (count) => `Fonctionne, mais ${count === 1 ? "1 point est" : `${count} points sont`} à vérifier`,
@@ -693,7 +708,7 @@ export const summarize = (report: RunReport, lang: Lang): PlainSummary => {
         ? "no"
         : perRun.includes("partly")
           ? "partly"
-          : perRun.includes("yes")
+          : perRun.includes("yes") && (!topic.always || !perRun.includes("unknown"))
             ? "yes"
             : "unknown";
       if ((answer === "no" || answer === "partly") && topic.id !== "old") {
@@ -776,6 +791,7 @@ export const summarize = (report: RunReport, lang: Lang): PlainSummary => {
       items: items && items.length > 0 ? items : undefined,
     });
   }
+  rows.push(networkSummary(report, lang));
   rows.sort((a, b) => ANSWER_ORDER.indexOf(a.answer) - ANSWER_ORDER.indexOf(b.answer));
 
   const orientations: OrientationSummary[] = [];
@@ -794,12 +810,24 @@ export const summarize = (report: RunReport, lang: Lang): PlainSummary => {
     });
   }
 
-  const verdict: Verdict = report.status === "fail" ? "fix" : report.status === "warn" ? "check" : "ready";
+  const coverage = coverageOf(report);
+  const status = assessmentStatus(report);
+  const verdict: Verdict = status === "fail" ? "fix" : status === "warn" ? "check" : "ready";
+  if (!coverage.complete) rows.push({
+    id: "coverage", question: words.coverage, answer: "unknown",
+    text: `${coverage.checked}/${coverage.required}. ${words.incomplete}`,
+    items: coverage.missing.map((item) => `${item.screen}: ${item.checks.map((id) => trCheck(lang, { id, title: id, status: "skip", message: "" }).title).join(", ")}`),
+  });
+  rows.sort((a, b) => ANSWER_ORDER.indexOf(a.answer) - ANSWER_ORDER.indexOf(b.answer));
   const count = rows.filter((row) => row.answer === (verdict === "fix" ? "no" : "partly")).length;
   return {
     lang,
     verdict,
-    headline: words.headline[verdict](Math.max(1, count)),
+    headline: verdict === "fix" ? words.headline.fix(Math.max(1, count))
+      : coverage.basic && count === 0 ? words.basic
+      : !coverage.complete && count === 0 ? words.incomplete
+      : words.headline[verdict](Math.max(1, count)),
+    coverage,
     orientations,
     rows,
   };

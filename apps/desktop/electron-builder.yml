@@ -22,22 +22,26 @@ extraResources:
 artifactName: "${productName}-${version}-${os}-${arch}.${ext}"
 
 mac:
+  minimumSystemVersion: "15.0"
   category: public.app-category.developer-tools
   icon: resources/icon.png
   target:
     - dmg
     - zip
-  # Not signed with a certificate yet: signed ad hoc, so macOS shows a downloaded
-  # copy as "from an unidentified developer" (Open Anyway) rather than "damaged".
-  # To sign and notarize, set CSC_LINK / CSC_KEY_PASSWORD and APPLE_ID /
-  # APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID, and remove these two lines.
-  identity: "-"
+  # scripts/build.cjs selects certificate signing + notarization for signed releases.
   hardenedRuntime: false
   extendInfo:
     NSLocalNetworkUsageDescription: PlayGuard shows playables on phones in the same Wi-Fi and lets teammates open checks from this computer.
 
 dmg:
   title: "${productName} ${version}"
+  contents:
+    - x: 130
+      y: 180
+    - x: 410
+      y: 180
+      type: link
+      path: /Applications
 
 win:
   icon: resources/icon.png
@@ -45,9 +49,10 @@ win:
     - nsis
 
 nsis:
-  oneClick: false
+  oneClick: true
+  runAfterFinish: true
+  allowElevation: false
   perMachine: false
-  allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: PlayGuard

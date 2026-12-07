@@ -1,3 +1,4 @@
+import { assessmentStatus } from "../../playwright-runner/src/assessment.ts";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { formatBytes, summarizeFps } from "@playable-lab/checks";
@@ -337,6 +338,7 @@ const dataUri = async (file: string, mime: string): Promise<string> =>
 export const renderBrief = async (reportsDir: string, dir: string, lang: Lang): Promise<string> => {
   const folder = path.join(reportsDir, path.basename(dir));
   const report = JSON.parse(await readFile(path.join(folder, "report.json"), "utf8")) as RunReport;
+  report.status = assessmentStatus(report);
   const texts = TEXTS[lang];
   const summary = summarize(report, lang);
   const answer = VERDICT_ANSWER[report.status];
@@ -456,7 +458,7 @@ export const renderBrief = async (reportsDir: string, dir: string, lang: Lang): 
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${escapeHtml(report.playable.name)} · ${escapeHtml(texts.verdicts[report.status])}</title>
+<title>${escapeHtml(report.playable.name)} · ${escapeHtml(summary.headline)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
@@ -464,8 +466,8 @@ export const renderBrief = async (reportsDir: string, dir: string, lang: Lang): 
   <div class="card">
     <p class="eyebrow">${brandMark()} · ${escapeHtml(texts.title)}</p>
     <h1>${escapeHtml(report.playable.name)}</h1>
-    <div class="verdict ${answer}"><span class="mark ${answer}">${GLYPH[answer]}</span>${escapeHtml(texts.verdicts[report.status])}</div>
-    <p class="headline">${escapeHtml(summary.headline)}</p>
+    <div class="verdict ${answer}"><span class="mark ${answer}">${GLYPH[answer]}</span>${escapeHtml(summary.headline)}</div>
+
   </div>
   <div class="cols${media ? "" : " wide"}">
     ${media ? `<div class="card">${media}</div>` : ""}
