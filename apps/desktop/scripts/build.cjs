@@ -8,6 +8,13 @@ const path = require("node:path");
 process.chdir(path.resolve(__dirname, ".."));
 const signed = process.env.PLAYGUARD_SIGNED === "1";
 const mac = process.platform === "darwin";
+// PR trial builds still need an ad-hoc signature after Electron is repackaged.
+// This mode never imports a certificate or discovers a signing identity.
+if (mac && !signed) {
+  for (const key of ["CSC_LINK", "CSC_KEY_PASSWORD", "CSC_NAME", "CSC_KEYCHAIN", "APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"]) delete process.env[key];
+  process.env.CSC_IDENTITY_AUTO_DISCOVERY = "false";
+  process.env.CSC_FOR_PULL_REQUEST = "true";
+}
 if (signed) {
   const required = mac
     ? ["CSC_LINK", "CSC_KEY_PASSWORD", "APPLE_ID", "APPLE_APP_SPECIFIC_PASSWORD", "APPLE_TEAM_ID"]
