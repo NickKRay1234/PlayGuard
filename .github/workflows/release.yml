@@ -8,6 +8,14 @@ on:
         description: Require signing certificates and macOS notarization
         type: boolean
         default: false
+      signed_mac:
+        description: Sign and notarize macOS only
+        type: boolean
+        default: false
+      signed_windows:
+        description: Sign Windows only
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -35,6 +43,8 @@ jobs:
     uses: ./.github/workflows/desktop.yml
     with:
       signed: ${{ inputs.signed == true || vars.PLAYGUARD_SIGNED_RELEASES == 'true' }}
+      signed_mac: ${{ inputs.signed_mac == true || vars.PLAYGUARD_SIGNED_MAC == 'true' }}
+      signed_windows: ${{ inputs.signed_windows == true || vars.PLAYGUARD_SIGNED_WINDOWS == 'true' }}
     secrets: inherit
   publish:
     needs: desktop
@@ -57,7 +67,9 @@ jobs:
       - name: Publish one complete release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PLAYGUARD_SIGNED: ${{ vars.PLAYGUARD_SIGNED_RELEASES == 'true' && '1' || '0' }}
+          PLAYGUARD_SIGNED: ${{ (inputs.signed == true || vars.PLAYGUARD_SIGNED_RELEASES == 'true') && '1' || '0' }}
+          PLAYGUARD_SIGNED_MAC: ${{ (inputs.signed_mac == true || vars.PLAYGUARD_SIGNED_MAC == 'true') && '1' || '0' }}
+          PLAYGUARD_SIGNED_WINDOWS: ${{ (inputs.signed_windows == true || vars.PLAYGUARD_SIGNED_WINDOWS == 'true') && '1' || '0' }}
         shell: bash
         run: |
           node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" > work/release-notes.md

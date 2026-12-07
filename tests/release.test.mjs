@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, writeFile, readFile, rm, unlink } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import os from "node:os";
@@ -43,3 +44,17 @@ test("tampered downloads cannot be published with stale hashes", async () => fix
   await writeFile(path.join(input, "win-x64/PlayGuard-1.2.0-win-x64.exe"), "corrupt");
   await assert.rejects(collectRelease(input, output), /Invalid update hash or size/);
 }));
+
+for (const [mac, windows] of [[false, false], [true, false], [false, true], [true, true]]) {
+  test(`release instructions accurately describe signing: mac=${mac}, windows=${windows}`, () => {
+    const notes = execFileSync(process.execPath, ["apps/desktop/scripts/release-notes.mjs", "1.1.0"], {
+      cwd: new URL("..", import.meta.url),
+      env: { ...process.env, PLAYGUARD_SIGNED: "0", PLAYGUARD_SIGNED_MAC: mac ? "1" : "0", PLAYGUARD_SIGNED_WINDOWS: windows ? "1" : "0" },
+      encoding: "utf8",
+    });
+    assert.equal(notes.includes("macOS builds are signed and notarized."), mac);
+    assert.equal(notes.includes("macOS builds have no Developer ID certificate"), !mac);
+    assert.equal(notes.includes("Windows builds are signed."), windows);
+    assert.equal(notes.includes("Windows builds are unsigned"), !windows);
+  });
+}

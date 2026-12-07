@@ -5,6 +5,12 @@ on:
       signed:
         type: boolean
         default: false
+      signed_mac:
+        type: boolean
+        default: false
+      signed_windows:
+        type: boolean
+        default: false
     secrets:
       CSC_LINK:
         required: false
@@ -26,6 +32,8 @@ jobs:
   desktop:
     name: Installer (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    env:
+      SIGN_PLATFORM: ${{ inputs.signed || (startsWith(matrix.os, 'macos-') && inputs.signed_mac) || (matrix.os == 'windows-latest' && inputs.signed_windows) }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -47,15 +55,15 @@ jobs:
       - name: Build installers (never publish from a matrix job)
         run: npm run package --prefix apps/desktop
         env:
-          PLAYGUARD_SIGNED: ${{ inputs.signed && '1' || '0' }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ inputs.signed && 'true' || 'false' }}
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          PLAYGUARD_SIGNED: ${{ env.SIGN_PLATFORM == 'true' && '1' || '0' }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ env.SIGN_PLATFORM == 'true' && 'true' || 'false' }}
+          CSC_LINK: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'macOS' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'macOS' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          WIN_CSC_LINK: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ env.SIGN_PLATFORM == 'true' && runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
       - name: Smoke test packaged hub and browsers
         run: node apps/desktop/scripts/smoke.mjs
       - name: Verify macOS signature
@@ -63,11 +71,12 @@ jobs:
         shell: bash
         run: |
           codesign --verify --deep --strict --verbose=2 apps/desktop/release/mac*/PlayGuard.app
-          if [ "${{ inputs.signed }}" = "true" ]; then
+          if [ "${{ env.SIGN_PLATFORM }}" = "true" ]; then
+            xcrun stapler validate apps/desktop/release/mac*/PlayGuard.app
             spctl --assess --type execute --verbose=2 apps/desktop/release/mac*/PlayGuard.app
           fi
       - name: Verify Windows signature
-        if: runner.os == 'Windows' && inputs.signed
+        if: runner.os == 'Windows' && env.SIGN_PLATFORM == 'true'
         shell: pwsh
         run: |
           Get-ChildItem apps/desktop/release/*.exe | ForEach-Object {

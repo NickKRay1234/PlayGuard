@@ -31,9 +31,11 @@ const repo = "https://github.com/Micky-52Entertainment/PlayGuard";
 const file = (name) => `[\`PlayGuard-${version}-${name}\`](${repo}/releases/download/v${version}/PlayGuard-${version}-${name})`;
 
 const signed = process.env.PLAYGUARD_SIGNED === "1";
-const firstStart = signed
-  ? "**Install.** Mac: open the DMG and drag PlayGuard to Applications (or open it and choose Install). Windows: open the EXE; it installs for your account and starts PlayGuard. macOS builds are signed and notarized; Windows builds are signed. SmartScreen may still ask about a new publisher."
-  : "**Install.** Mac: open the DMG and drag PlayGuard to Applications (or open it and choose Install). Windows: open the EXE; it installs for your account and starts PlayGuard. This build has no developer certificate: on Mac use System Settings → Privacy & Security → Open Anyway; Windows may show More info → Run anyway.";
+const signedMac = signed || process.env.PLAYGUARD_SIGNED_MAC === "1";
+const signedWindows = signed || process.env.PLAYGUARD_SIGNED_WINDOWS === "1";
+const firstStart = "**Install.** Mac: open the DMG and drag PlayGuard to Applications (or open it and choose Install). Windows: open the EXE; it installs for your account and starts PlayGuard. "
+  + (signedMac ? "macOS builds are signed and notarized. " : "macOS builds have no Developer ID certificate; use System Settings → Privacy & Security → Open Anyway. ")
+  + (signedWindows ? "Windows builds are signed. SmartScreen may still ask about a new publisher." : "Windows builds are unsigned and may show a SmartScreen warning.");
 process.stdout.write(`## Download
 
 | Computer | File |
